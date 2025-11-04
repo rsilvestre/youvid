@@ -1,6 +1,6 @@
 defmodule Youvid.Video do
   @moduledoc """
-  The module do create and to hold Youtube's video information.
+  The module to create and hold Youtube's video information.
   """
 
   @base_url "https://www.youtube.com/watch?v="

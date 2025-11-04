@@ -2,6 +2,8 @@ defmodule Youvid.Application do
   @moduledoc false
   use Application
 
+  require Logger
+
   @impl true
   def start(_type, _args) do
     # Ensure cache directories exist
@@ -40,9 +42,9 @@ defmodule Youvid.Application do
       # Create directory and log the result
       case File.mkdir_p(dir) do
         :ok ->
-          IO.puts("Cache directory created: #{dir}")
+          Logger.info("Cache directory created: #{dir}")
         {:error, reason} ->
-          IO.warn("Failed to create cache directory #{dir}: #{inspect(reason)}")
+          Logger.warning("Failed to create cache directory #{dir}: #{inspect(reason)}")
       end
     end)
   end

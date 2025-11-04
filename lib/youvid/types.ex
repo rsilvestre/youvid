@@ -10,7 +10,7 @@ defmodule Youvid.Types do
       @type video_id :: String.t()
 
       @type video_details_found :: {:ok, VideoDetails.t()}
-      @type error :: {:error, :not_found}
+      @type error :: {:error, :not_found | :parse_error | :unknown_error | :cache_not_started | atom() | String.t()}
     end
   end
 end

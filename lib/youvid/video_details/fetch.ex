@@ -9,23 +9,30 @@ defmodule Youvid.VideoDetails.Fetch do
   @youtube_api_base_url "https://content-youtube.googleapis.com/youtube/v3/videos"
   @api_parts "contentDetails,id,liveStreamingDetails,localizations,player,recordingDetails,snippet,statistics,status,topicDetails"
 
+  # Constants for time calculations
+  @seconds_per_hour 3600
+  @seconds_per_minute 60
+
   @spec video_details(video) :: video_details_found | error
   def video_details(video) do
-    video.id
-    |> build_api_url()
-    |> fetch_from_api()
-    |> parse_response()
+    with {:ok, api_key} <- get_api_key(),
+         url <- build_api_url(video.id, api_key),
+         {:ok, body} <- fetch_from_api(url) do
+      parse_response({:ok, body})
+    else
+      {:error, reason} -> {:error, reason}
+    end
   end
 
-  defp build_api_url(video_id) do
-    api_key = get_api_key()
+  defp build_api_url(video_id, api_key) do
     "#{@youtube_api_base_url}?id=#{video_id}&part=#{@api_parts}&key=#{api_key}"
   end
 
   defp get_api_key do
-    System.get_env("YOUTUBE_API_KEY") || 
-      Application.get_env(:youvid, :youtube_api_key) ||
-      raise "YouTube API key not found. Please set the YOUTUBE_API_KEY environment variable or configure it in your application config."
+    case System.get_env("YOUTUBE_API_KEY") || Application.get_env(:youvid, :youtube_api_key) do
+      nil -> {:error, :api_key_not_configured}
+      key -> {:ok, key}
+    end
   end
 
   defp fetch_from_api(url) do
@@ -76,14 +83,15 @@ defmodule Youvid.VideoDetails.Fetch do
   end
 
   # Convert ISO 8601 duration format (PT1H23M45S) to seconds
+  @spec duration_to_seconds(String.t()) :: String.t()
   defp duration_to_seconds(duration) do
     # Extract hours, minutes, seconds from the format
     hours = extract_duration_part(duration, "H")
     minutes = extract_duration_part(duration, "M")
     seconds = extract_duration_part(duration, "S")
-    
+
     # Convert to total seconds
-    (hours * 3600 + minutes * 60 + seconds) |> to_string()
+    (hours * @seconds_per_hour + minutes * @seconds_per_minute + seconds) |> to_string()
   end
 
   defp extract_duration_part(duration, part) do

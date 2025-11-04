@@ -1,6 +1,6 @@
 defmodule Youvid do
   @moduledoc """
-  Main module with functions to retrieve video details and transcriptions.
+  Main module with functions to retrieve video details.
   """
 
   use Youvid.Types
@@ -10,7 +10,7 @@ defmodule Youvid do
 
   @doc """
   Starts the Youvid application with caching enabled.
-  Call this function when you want to use caching for transcripts outside
+  Call this function when you want to use caching for video details outside
   of a supervision tree.
 
   ## Options
@@ -25,8 +25,8 @@ defmodule Youvid do
 
       # Start with custom configuration
       Youvid.start(backends: %{
-        transcript_lists: %{
-          backend: Youvid.Cache.DiskBackend,
+        video_details: %{
+          backend: YouCache.Backend.Disk,
           backend_options: [cache_dir: "my_cache_dir"]
         }
       })
@@ -97,7 +97,7 @@ defmodule Youvid do
   end
 
   @doc """
-  Clears all cached data including transcripts and video details.
+  Clears all cached video details.
   """
   def clear_cache do
     if use_cache?() do

@@ -9,6 +9,15 @@ defmodule Youvid.VideoDetails do
   use Youvid.Types
   use TypedStruct
 
+  # Constants for time calculations
+  @seconds_per_hour 3600
+  @seconds_per_minute 60
+
+  # Constants for view count formatting
+  @billion 1_000_000_000
+  @million 1_000_000
+  @thousand 1_000
+
   typedstruct enforce: true do
     field :id, video_id
     field :title, String.t()
@@ -34,6 +43,7 @@ defmodule Youvid.VideoDetails do
   This function handles mapping from either the YouTube Data API response
   or a parsed video details object to a consistently structured VideoDetails struct.
   """
+  @spec new(map()) :: t()
   def new(video_details) do
     %__MODULE__{
       id: Map.get(video_details, "videoId", ""),
@@ -69,9 +79,9 @@ defmodule Youvid.VideoDetails do
   """
   def format_duration(%__MODULE__{duration: duration}) do
     seconds = String.to_integer(duration)
-    hours = div(seconds, 3600)
-    minutes = div(rem(seconds, 3600), 60)
-    remaining_seconds = rem(seconds, 60)
+    hours = div(seconds, @seconds_per_hour)
+    minutes = div(rem(seconds, @seconds_per_hour), @seconds_per_minute)
+    remaining_seconds = rem(seconds, @seconds_per_minute)
 
     if hours > 0 do
       :io_lib.format("~2..0B:~2..0B:~2..0B", [hours, minutes, remaining_seconds])
@@ -95,16 +105,18 @@ defmodule Youvid.VideoDetails do
       iex> Youvid.VideoDetails.format_view_count(video_details)
       "8.5K"
   """
-  def format_view_count(%__MODULE__{view_count: count}) when count >= 1_000_000_000 do
-    "#{Float.round(count / 1_000_000_000, 1)}B"
+  def format_view_count(%__MODULE__{view_count: 0}), do: "0"
+
+  def format_view_count(%__MODULE__{view_count: count}) when count >= @billion do
+    "#{Float.round(count / @billion, 1)}B"
   end
 
-  def format_view_count(%__MODULE__{view_count: count}) when count >= 1_000_000 do
-    "#{Float.round(count / 1_000_000, 1)}M"
+  def format_view_count(%__MODULE__{view_count: count}) when count >= @million do
+    "#{Float.round(count / @million, 1)}M"
   end
 
-  def format_view_count(%__MODULE__{view_count: count}) when count >= 1_000 do
-    "#{Float.round(count / 1_000, 1)}K"
+  def format_view_count(%__MODULE__{view_count: count}) when count >= @thousand do
+    "#{Float.round(count / @thousand, 1)}K"
   end
 
   def format_view_count(%__MODULE__{view_count: count}) do
@@ -131,8 +143,11 @@ defmodule Youvid.VideoDetails do
 
   # Private helper functions
 
+  @spec parse_integer(binary() | integer() | any()) :: integer()
   defp parse_integer(value) when is_binary(value) do
-    case Integer.parse(value) do
+    # Remove underscores that might be present in numeric strings
+    clean_value = String.replace(value, "_", "")
+    case Integer.parse(clean_value) do
       {int, _} -> int
       :error -> 0
     end
