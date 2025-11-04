@@ -9,7 +9,7 @@ defmodule Youvid.MixProject do
       version: @version,
       name: "Youvid",
       description: "A tool to list or to retrieve video details from Youtube",
-      elixir: "~> 1.15",
+      elixir: "~> 1.14",
       start_permanent: Mix.env() == :prod,
       deps: deps(),
       package: package(),
